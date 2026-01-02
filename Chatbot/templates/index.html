@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova AI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        
+        .sidebar-transition { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        .message-appear { 
+            animation: fadeIn 0.4s ease-out forwards; 
+            opacity: 0;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .dot-pulse {
+            animation: pulse 1.5s infinite ease-in-out;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 0.3; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
+
+        /* Markdown Formatting */
+        .chat-content ul { list-style-type: disc; margin-left: 1.5rem; margin-top: 0.75rem; margin-bottom: 0.75rem; }
+        .chat-content ol { list-style-type: decimal; margin-left: 1.5rem; margin-top: 0.75rem; margin-bottom: 0.75rem; }
+        .chat-content strong { font-weight: 700; color: #1e293b; }
+        .chat-content p { margin-bottom: 1rem; }
+        .chat-content pre { background: #f8fafc; padding: 1rem; border-radius: 0.75rem; overflow-x: auto; border: 1px solid #e2e8f0; margin: 1rem 0; font-family: monospace; }
+        
+        #sidebar-overlay { background: rgba(0,0,0,0.2); opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+        body.sidebar-open #sidebar-overlay { opacity: 1; pointer-events: auto; }
+    </style>
+</head>
+<body class="bg-white text-slate-800 h-screen overflow-hidden flex">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-overlay" class="fixed inset-0 z-40 lg:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar-transition fixed inset-y-0 left-0 z-50 w-72 bg-slate-50 border-r border-slate-200 -translate-x-full lg:translate-x-0 lg:static flex flex-col">
+        <div class="p-4 flex items-center justify-between">
+            <button id="new-chat-btn" class="flex items-center gap-3 px-4 py-2.5 bg-slate-200/50 hover:bg-slate-200 rounded-full text-sm font-medium transition-colors w-full">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                New Chat
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-3 space-y-1 custom-scrollbar">
+            <p class="px-4 py-2 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Recent History</p>
+            <div id="history-list" class="space-y-1">
+                <!-- History items injected here -->
+            </div>
+        </div>
+
+        <div class="p-4 border-t border-slate-200 space-y-1">
+            <button class="flex items-center gap-3 px-4 py-2 w-full text-sm hover:bg-slate-200/50 rounded-lg transition-colors text-slate-600">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>
+                Privacy Policy
+            </button>
+            <button class="flex items-center gap-3 px-4 py-2 w-full text-sm hover:bg-slate-200/50 rounded-lg transition-colors text-slate-600">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                Settings
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col relative min-w-0 h-full">
+        
+        <!-- Top Nav -->
+        <nav class="h-16 flex items-center justify-between px-4 border-b border-slate-100 bg-white z-30">
+            <div class="flex items-center gap-3">
+                <button id="toggle-sidebar" class="p-2 hover:bg-slate-100 rounded-lg lg:hidden transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+                </button>
+                <div class="flex items-center gap-2">
+                    <span class="text-xl font-bold tracking-tight text-slate-800">Nova</span>
+                    <span class="bg-indigo-50 text-indigo-600 text-[10px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter">Pro</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="hidden sm:flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase tracking-widest mr-2">
+                    <span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
+                    Verified Host
+                </div>
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-blue-400 shadow-sm flex items-center justify-center text-white text-xs font-bold">
+                    ME
+                </div>
+            </div>
+        </nav>
+
+        <!-- Chat Area -->
+        <section id="chat-viewport" class="flex-1 overflow-y-auto px-4 md:px-0 py-10 custom-scrollbar scroll-smooth">
+            <div class="max-w-3xl mx-auto space-y-12">
+                <!-- Messages injected here -->
+            </div>
+        </section>
+
+        <!-- Typing Indicator -->
+        <div id="typing-indicator" class="hidden max-w-3xl mx-auto w-full px-4 mb-4">
+            <div class="flex gap-4 md:gap-6 items-start">
+                <div class="w-8 h-8 shrink-0 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                </div>
+                <div class="flex-1 flex gap-1 items-center pt-2">
+                    <div class="w-1.5 h-1.5 bg-slate-300 rounded-full dot-pulse"></div>
+                    <div class="w-1.5 h-1.5 bg-slate-300 rounded-full dot-pulse" style="animation-delay: 0.2s"></div>
+                    <div class="w-1.5 h-1.5 bg-slate-300 rounded-full dot-pulse" style="animation-delay: 0.4s"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Section -->
+        <div class="p-4 md:pb-8 shrink-0">
+            <div class="max-w-3xl mx-auto relative group">
+                <form id="chat-form" class="relative bg-slate-100/80 hover:bg-slate-100 focus-within:bg-white border border-transparent focus-within:border-slate-200 rounded-2xl md:rounded-3xl p-1 shadow-sm transition-all focus-within:shadow-md">
+                    <textarea 
+                        id="user-input"
+                        rows="1"
+                        class="w-full pl-6 pr-14 py-4 md:py-5 bg-transparent outline-none text-slate-700 placeholder:text-slate-500 resize-none max-h-60 custom-scrollbar"
+                        placeholder="Ask Nova anything..."
+                        required
+                    ></textarea>
+                    <button 
+                        type="submit"
+                        id="submit-btn"
+                        class="absolute right-3 bottom-3 md:right-4 md:bottom-4 p-2.5 bg-indigo-600 text-white rounded-xl md:rounded-2xl shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition-all disabled:opacity-40 disabled:scale-95 active:scale-90 shrink-0"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                    </button>
+                </form>
+                <p class="text-center text-[10px] text-slate-400 font-medium mt-3 px-6">
+                    Nova AI may produce inaccurate information. Please verify important details.
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const chatViewport = document.getElementById('chat-viewport').firstElementChild;
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const submitBtn = document.getElementById('submit-btn');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const sidebar = document.getElementById('sidebar');
+        const toggleSidebar = document.getElementById('toggle-sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        const historyList = document.getElementById('history-list');
+        const newChatBtn = document.getElementById('new-chat-btn');
+
+        // Sidebar Logic
+        const toggle = () => {
+            document.body.classList.toggle('sidebar-open');
+            sidebar.classList.toggle('-translate-x-full');
+        };
+        toggleSidebar.onclick = toggle;
+        overlay.onclick = toggle;
+
+        // Auto-resize textarea
+        userInput.oninput = function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        };
+
+        // Simple Markdown-ish parser
+        function formatText(text) {
+            let html = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            
+            // Bold
+            html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            // Code blocks
+            html = html.replace(/```(.*?)```/gs, '<pre>$1</pre>');
+            // Inline code
+            html = html.replace(/`(.*?)`/g, '<code class="bg-slate-100 px-1 rounded font-mono text-sm">$1</code>');
+            
+            const lines = html.split('\n');
+            let inList = false;
+            const processedLines = lines.map(line => {
+                const trimmed = line.trim();
+                if (trimmed.startsWith('* ') || trimmed.startsWith('- ')) {
+                    const content = trimmed.substring(2);
+                    if (!inList) { inList = true; return `<ul class="chat-content"><li>${content}</li>`; }
+                    return `<li>${content}</li>`;
+                } else {
+                    if (inList) { inList = false; return `</ul><p>${line}</p>`; }
+                    return `<p>${line}</p>`;
+                }
+            });
+            if (inList) processedLines[processedLines.length - 1] += '</ul>';
+            return processedLines.join('');
+        }
+
+        function appendMessage(text, sender, isError = false) {
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `flex gap-4 md:gap-6 items-start message-appear group`;
+            
+            const isUser = sender === 'user';
+            const icon = isUser 
+                ? `<div class="w-8 h-8 shrink-0 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold text-[10px] mt-1">ME</div>` 
+                : `<div class="w-8 h-8 shrink-0 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600 mt-1"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg></div>`;
+            
+            messageDiv.innerHTML = `
+                ${icon}
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">${isUser ? 'You' : 'Nova'}</span>
+                        <span class="text-[10px] text-slate-300 font-medium">${time}</span>
+                    </div>
+                    <div class="chat-content text-[15px] leading-relaxed text-slate-700">
+                        ${isUser ? `<p class="whitespace-pre-wrap">${text}</p>` : formatText(text)}
+                    </div>
+                </div>
+            `;
+            
+            chatViewport.appendChild(messageDiv);
+            document.getElementById('chat-viewport').scrollTop = document.getElementById('chat-viewport').scrollHeight;
+        }
+
+        // History Management
+        let history = [];
+        const updateHistory = (text) => {
+            const preview = text.length > 25 ? text.substring(0, 25) + '...' : text;
+            history.unshift(preview);
+            if(history.length > 10) history.pop();
+            renderHistory();
+        };
+
+        const renderHistory = () => {
+            historyList.innerHTML = history.map(item => `
+                <button class="flex items-center gap-3 px-4 py-2.5 w-full text-xs text-left text-slate-600 hover:bg-slate-200/50 rounded-lg transition-all truncate group">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="opacity-40"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    ${item}
+                </button>
+            `).join('');
+        };
+
+        newChatBtn.onclick = () => {
+            chatViewport.innerHTML = '';
+            appendMessage("Hi! I'm **Nova**. Fresh start! How can I help you?", 'bot');
+        };
+
+        window.onload = () => {
+            appendMessage("Hi! I'm **Nova**. Your connection to the support host is secure. How can I assist you today?", 'bot');
+        };
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const message = userInput.value.trim();
+            if (!message) return;
+
+            userInput.value = '';
+            userInput.style.height = 'auto';
+            appendMessage(message, 'user');
+            updateHistory(message);
+            
+            typingIndicator.classList.remove('hidden');
+            submitBtn.disabled = true;
+            document.getElementById('chat-viewport').scrollTop = document.getElementById('chat-viewport').scrollHeight;
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: message })
+                });
+
+                if (!response.ok) throw new Error("Server communication failed.");
+
+                const data = await response.json();
+                appendMessage(data.reply, 'bot');
+
+            } catch (err) {
+                appendMessage("The connection to the support host was lost. Please verify that the Python server is running.", 'bot', true);
+            } finally {
+                typingIndicator.classList.add('hidden');
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Enter to submit, Shift+Enter for newline
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey && window.innerWidth > 768) {
+                e.preventDefault();
+                chatForm.dispatchEvent(new Event('submit'));
+            }
+        });
+    </script>
+</body>
+</html>
